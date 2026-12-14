@@ -104,7 +104,10 @@ function App() {
     }
     if (tab === 'assignments') return assignments;
     if (tab === 'quizzes') return quizzes;
-    return items;
+    return items.filter((item) =>
+      item.type !== 'document' ||
+      normalize(item.name).includes(normalize(documentQuery))
+    );
   }, [tab, items, documents, assignments, quizzes, documentQuery]);
 
   async function handleLogin(event) {
@@ -214,7 +217,7 @@ function App() {
 
         <div className="toolbar">
           <div><h2>{tab === 'all' ? 'Все материалы' : tab === 'documents' ? 'Документы' : tab === 'assignments' ? 'Задания' : 'Тесты'}</h2><p className="muted">{visibleItems.length} элементов</p></div>
-          {tab === 'documents' && <input ref={documentSearchRef} className="document-search" placeholder="Поиск документов · Ctrl K" value={documentQuery} onChange={(event) => setDocumentQuery(event.target.value)} />}
+          {(tab === 'all' || tab === 'documents') && <input ref={documentSearchRef} className="document-search" placeholder="Поиск документов · Ctrl K" value={documentQuery} onChange={(event) => setDocumentQuery(event.target.value)} />}
         </div>
 
         {error && <div className="error-banner">{error}<button onClick={() => setError('')}>×</button></div>}
