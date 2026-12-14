@@ -7,6 +7,7 @@ import path from 'node:path';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1';
 const MOODLE_URL = (process.env.MOODLE_URL || 'https://moodle.psuti.ru').replace(/\/+$/, '');
 const SESSIONS_FILE = path.resolve(process.env.SESSIONS_FILE || './sessions.json');
 const USER_AGENT =
@@ -431,7 +432,7 @@ app.use((error, _req, res, _next) => {
 
 await loadSessions();
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('MoodleUI API listening on port ' + PORT);
+app.listen(PORT, HOST, () => {
+  console.log('MoodleUI API listening at http://' + HOST + ':' + PORT);
   console.log('Allowed browser origins:', allowedOrigins.join(', '));
 });
