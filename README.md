@@ -1,107 +1,120 @@
-# MoodleUI — альтернативный клиент Moodle ПГУТИ
+# MoodleUI — локальный клиент Moodle ПГУТИ
 
-Проект разделён на два независимых приложения:
+MoodleUI запускается целиком на твоём компьютере:
 
-- `frontend/` — React + Vite. Собирается в статические файлы и публикуется на GitHub Pages.
-- корень репозитория — Express API. Запускается отдельно на Node.js-хостинге и обращается к Moodle ПГУТИ.
+- React + Vite: `http://127.0.0.1:5173`
+- Express API: `http://127.0.0.1:3000`
+- Moodle: `https://moodle.psuti.ru`
 
-GitHub Pages не запускает Node.js. Поэтому публикация фронтенда и запуск backend — два разных деплоя.
+Для локального использования не нужны Render, VPS, туннели, домен или публичный backend. Компьютер должен быть включён и подключён к интернету, пока ты работаешь с MoodleUI.
 
-## Структура
+## Требования
 
-```text
-MoodleUI/
-├── .github/workflows/deploy.yml
-├── frontend/
-│   ├── src/
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-├── server.js
-├── package.json
-├── .env.example
-└── .gitignore
-```
+- Windows 10/11, macOS или Linux
+- Node.js 22.12 или новее
+- Git (для клонирования репозитория)
 
-## 1. Локальный запуск
+## Установка
 
-Требуется Node.js 22.12+.
-
-Backend:
+Клонируй репозиторий и установи backend-зависимости:
 
 ```bash
+git clone https://github.com/Lipenko-Andrei/MoodleUI.git
+cd MoodleUI
 npm install
-cp .env.example .env
-npm start
 ```
 
-Frontend в отдельном терминале:
+Установи frontend-зависимости:
 
 ```bash
 cd frontend
 npm install
+cd ..
+```
+
+Создай локальный файл окружения.
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+macOS / Linux:
+
+```bash
 cp .env.example .env
+```
+
+Значения по умолчанию уже настроены для localhost. Важные параметры:
+
+- `HOST=127.0.0.1` — backend доступен только на этом компьютере.
+- `PORT=3000` — порт Express.
+- `CORS_ORIGINS` — локальные адреса Vite.
+- `SESSIONS_FILE=./sessions.json` — локальное хранение Moodle-токенов.
+
+Для frontend отдельный `.env` создавать необязательно: `frontend/src/api.js` уже использует `http://127.0.0.1:3000` по умолчанию.
+
+## Запуск одной командой
+
+Из корневой директории проекта:
+
+```bash
 npm run dev
 ```
 
-Локальный frontend работает на `http://localhost:5173`, backend — на `http://localhost:3000`.
+Команда одновременно запустит:
 
-## 2. Публикация frontend через GitHub Actions
+- backend на `http://127.0.0.1:3000`;
+- frontend на `http://127.0.0.1:5173`.
 
-1. Откройте репозиторий → **Settings → Pages**.
-2. В **Build and deployment → Source** выберите **GitHub Actions**.
-3. Откройте **Settings → Secrets and variables → Actions → Variables**.
-4. Создайте repository variable `VITE_API_URL` со значением публичного HTTPS URL backend, например `https://moodleui-api.onrender.com`.
-5. Отправьте изменения в ветку `main` или запустите workflow вручную во вкладке **Actions**.
+Открой в браузере:
 
-Workflow собирает только `frontend/` и публикует `frontend/dist`. Для этого репозитория адрес сайта будет иметь вид:
+**http://127.0.0.1:5173**
 
-`https://lipenko-andrei.github.io/MoodleUI/`
+Проверить API можно отдельно:
 
-Vite автоматически выбирает base path по переменной `GITHUB_REPOSITORY`.
+`http://127.0.0.1:3000/health`
 
-## 3. Отдельный backend-хостинг на Render
+Остановить оба процесса: `Ctrl+C` в терминале.
 
-Render — один из вариантов размещения Node.js API. Это отдельный постоянно работающий веб-сервис с собственным публичным URL. Браузер загружает React с GitHub Pages, а запросы `/api/*` отправляет на этот URL.
+## Запуск по отдельности
 
-1. Создайте аккаунт на [Render](https://render.com/).
-2. Нажмите **New → Web Service** и подключите репозиторий `Lipenko-Andrei/MoodleUI`.
-3. Укажите ветку `main`.
-4. Настройте:
-   - **Root Directory:** оставить пустым (корень репозитория).
-   - **Runtime:** Node.
-   - **Build Command:** `npm install`.
-   - **Start Command:** `npm start`.
-   - **Health Check Path:** `/health`.
-5. В **Environment** добавьте:
-   - `NODE_ENV` = `production`
-   - `MOODLE_URL` = `https://moodle.psuti.ru`
-   - `CORS_ORIGINS` = `https://lipenko-andrei.github.io,http://localhost:5173`
-   - `SESSIONS_FILE` = `/var/data/sessions.json`
-6. В настройках сервиса подключите **Persistent Disk** с mount path `/var/data`.
-7. Запустите деплой. После успешного запуска проверьте `https://ВАШ-СЕРВИС.onrender.com/health`.
-8. Скопируйте URL сервиса в GitHub repository variable `VITE_API_URL`. После изменения переменной перезапустите workflow Pages.
+Backend:
 
-**Важно о стоимости и хранении:** обычная файловая система Render эфемерна, а Persistent Disk доступен на платных веб-сервисах. Без диска `sessions.json` может исчезнуть при перезапуске или новом деплое. Перед включением диска проверьте актуальную цену и условия Render. Альтернатива — вынести сессии в постоянную базу данных (например, PostgreSQL), адаптировав хранилище backend.
+```bash
+npm run dev:api
+```
 
-Актуальные инструкции:
-- [Render: Node/Express](https://render.com/docs/deploy-node-express-app)
-- [Render: Web Services](https://render.com/docs/web-services)
-- [Render: Persistent Disks](https://render.com/docs/disks)
-- [Render: Environment Variables](https://render.com/docs/configure-environment-variables)
+Frontend в другом терминале:
 
-## 4. API и Moodle
+```bash
+npm run dev:web
+```
 
-- `POST /api/login` получает Moodle token через `/login/token.php`, не разбирая HTML формы входа.
-- `GET /api/courses` получает userid, курсы пользователя и затем дополняет их категориями.
-- `GET /api/courses/:id/files` собирает файлы курса и вложения заданий.
-- `GET /api/download?sessionId=...&fileUrl=...` проксирует файл через backend и передаёт Moodle token сервером.
+## Сессии и безопасность
 
-Moodle token хранится только на backend в `sessions.json`. Пароли не сохраняются. Не коммитьте `.env`, `sessions.json` и другие секреты.
+- Пароль Moodle отправляется backend только для получения токена через `/login/token.php`; пароль не записывается в файл.
+- Moodle-токены сохраняются в `sessions.json` в корне проекта.
+- `sessions.json` и `.env` находятся в `.gitignore` — не добавляй их в Git.
+- Backend слушает только `127.0.0.1`, поэтому не публикуется в локальную сеть или интернет.
+- Не запускай Funnel, ngrok или другие туннели для этого режима.
 
-## 5. Важные замечания перед публичным запуском
+Если нужно полностью завершить сессию, выйди из MoodleUI кнопкой «Выйти». Для удаления всех сохранённых серверных сессий можно остановить сервер и удалить локальный `sessions.json`.
 
-Этот репозиторий содержит начальный, настраиваемый каркас приложения. Перед использованием с реальными аккаунтами проверьте доступность перечисленных Moodle web service functions для мобильного токена и убедитесь, что Moodle Web Services разрешены администратором портала. Никогда не публикуйте токены или содержимое `sessions.json`.
+## GitHub Pages
 
-GitHub Pages — публичный статический хостинг. Любой ключ, записанный в `VITE_*`, попадает в браузерную сборку и не является секретом.
+В локальном режиме GitHub используется только для хранения исходного кода. Workflow публикации Pages отключён, потому что публичный сайт не сможет обращаться к локальному API на твоём компьютере. При необходимости публичный frontend и удалённый backend можно будет настроить отдельно.
+
+## Moodle API
+
+Backend реализует:
+
+- `POST /api/login` — получение Moodle mobile-app token;
+- `GET /api/courses` — курсы пользователя и категории;
+- `GET /api/courses/:id/files` — файлы курса и вложения заданий;
+- `GET /api/download` — прокси скачивания сессии Moodle;
+- `POST /api/logout` — удаление серверной сессии;
+- `GET /health` — проверка работы API.
+
+Доступность функций Moodle Web Services зависит от настроек портала и сервисов, разрешённых администратором.
